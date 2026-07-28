@@ -1,10 +1,10 @@
 # rolling-forecast-lab
 
-**A driver-based rolling revenue forecast on dbt and DuckDB, with base, upside, and downside scenarios and a leak-free backtest that measures accuracy honestly: 1.87 percent MAPE, a 73 percent improvement over a seasonal-naive baseline.**
+**A driver-based rolling revenue forecast on dbt and DuckDB, with base, upside, and downside scenarios and a leak-free backtest that measures accuracy honestly: 3.61 percent MAPE overall, a 42 percent improvement over a seasonal-naive baseline that ranges from 68 percent on the stable segment to 13 percent on the volatile one.**
 
 ![ci](https://github.com/Vanithanallamothu/rolling-forecast-lab/actions/workflows/ci.yml/badge.svg)
 ![dbt tests](https://img.shields.io/badge/dbt%20tests-13%2F13%20passing-brightgreen)
-![backtest](https://img.shields.io/badge/backtest%20MAPE-1.87%25%20leak--free-blue)
+![backtest](https://img.shields.io/badge/backtest%20MAPE-3.61%25%20leak--free-blue)
 ![stack](https://img.shields.io/badge/stack-dbt%20%2B%20DuckDB-yellow)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -18,9 +18,9 @@
 
 Finance teams are asked how confident they are in a forecast, and too often the honest answer is that no one has measured it. This project builds a transparent, driver-based rolling forecast and, just as importantly, backtests it against a seasonal-naive baseline so the accuracy is a number rather than a feeling. The method is deliberately simple enough for a finance partner to challenge: each month is forecast as the same month last year grown by the recent year-over-year growth rate.
 
-The dataset is 48 months of revenue across three segments, with steady growth through 2024 and a deliberate deceleration in 2025 so the backtest has a real regime change to cope with. A rolling-origin backtest over the most recent 12 months compares the driver method to the naive baseline. The honest result is a method MAPE of 1.87 percent against the naive 7.03 percent, a 73 percent improvement, with a small positive bias of 1.48 percent.
+The dataset is 48 months of revenue across three segments, with steady growth through 2024 and a deliberate deceleration in 2025 so the backtest has a real regime change to cope with. A rolling-origin backtest over the most recent 12 months compares the driver method to the naive baseline. The honest overall result is a method MAPE of 3.61 percent against the naive 6.24 percent, a 42 percent improvement, with a small positive bias of 2.12 percent. The improvement is uneven by design: the stable Enterprise segment gains 68 percent over naive, while the volatile SMB segment gains only 13 percent, which is a direct signal about where to trust the forecast and where to widen the band.
 
-The forward forecast projects the next 12 months per segment with a base case and a plus or minus one standard deviation scenario band. For the demo that is a base of 15.39 million dollars, a downside of 15.05 million, and an upside of 15.74 million. Every figure comes from `dbt build` and is guarded by 13 tests, including a check that the method actually beats the naive baseline.
+The forward forecast projects the next 12 months per segment with a base case and a plus or minus one standard deviation scenario band. For the demo that is a base of 15.38 million dollars, a downside of 14.84 million, and an upside of 15.92 million. Every figure comes from `dbt build` and is guarded by 13 tests, including a check that the method beats the naive baseline overall.
 
 ## Architecture
 
@@ -73,16 +73,16 @@ xychart-beta
     title "Backtest MAPE, lower is better"
     x-axis [Naive baseline, Driver method]
     y-axis "MAPE percent" 0 --> 8
-    bar [7.03, 1.87]
+    bar [6.24, 3.61]
 ```
 
-The driver method cuts forecast error from 7.03 to 1.87 percent, a 73 percent improvement, because it captures the growth the naive baseline ignores. The forward forecast for the next 12 months, in millions of dollars:
+The driver method cuts overall forecast error from 6.24 to 3.61 percent, a 42 percent improvement, because it captures the growth the naive baseline ignores. Broken out by segment the gain is uneven: 68 percent for Enterprise, 37 percent for Mid-Market, and 13 percent for the volatile SMB segment. The forward forecast for the next 12 months, in millions of dollars:
 
 | Scenario | FY revenue | Basis |
 |---|---|---|
-| Downside | 15.05 | base growth minus one standard deviation of recent volatility |
-| Base | 15.39 | trailing 12-month average YoY growth |
-| Upside | 15.74 | base growth plus one standard deviation |
+| Downside | 14.84 | base growth minus one standard deviation of recent volatility |
+| Base | 15.38 | trailing 12-month average YoY growth |
+| Upside | 15.92 | base growth plus one standard deviation |
 
 ## Performance and build
 
@@ -112,9 +112,9 @@ The forecast is monthly revenue at segment grain, driven by a single growth driv
 
 ## Hardest problem solved
 
-My first backtest reported a 1.53 percent MAPE and a 78 percent improvement over the naive baseline. That was suspiciously good for a series with a deliberate 2025 slowdown, and being suspicious of a too-good number is the habit that saved this project.
+My first backtest reported a 3.48 percent MAPE and a 44 percent improvement over the naive baseline. That was better than the model honestly earns on a series with a deliberate 2025 slowdown, and being suspicious of a too-good number is the habit that saved this project.
 
-The cause was leakage. I had computed the growth driver with a centered window, three months on each side of the month being scored, which I had reached for as a natural way to smooth noisy month-to-month growth. But a centered window uses future months to compute the current month's driver, so the backtest was quietly scoring the model on information it could not have had at forecast time. The fix was to make the window strictly prior, a trailing 12 months ending the month before the one being forecast. The honest MAPE rose to 1.87 percent and the improvement fell to 73 percent. Those numbers are lower, and that is the point: a backtest that flatters the model is worse than no backtest, because it manufactures false confidence. Fixed in commit [807b887](../../commit/807b887) and guarded by `assert_method_beats_naive`.
+The cause was leakage. I had computed the growth driver with a centered window, three months on each side of the month being scored, which I had reached for as a natural way to smooth noisy month-to-month growth. But a centered window uses future months to compute the current month's driver, so the backtest was quietly scoring the model on information it could not have had at forecast time. The fix was to make the window strictly prior, a trailing 12 months ending the month before the one being forecast. The honest MAPE rose to 3.61 percent and the improvement fell to 42 percent. The flattery was small, and that is exactly the point: in a close model-versus-baseline call a fraction of a point can flip the decision to trust a model, so a backtest that flatters at all is dangerous. Fixed in commit [3be117c](../../commit/3be117c) and guarded by `assert_method_beats_naive`.
 
 ## Future work
 

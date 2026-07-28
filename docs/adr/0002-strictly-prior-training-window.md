@@ -12,7 +12,7 @@ than the model would ever perform live.
 ## Options considered
 1. **Centered smoothing window.** Common for deseasonalizing, but it uses future
    months to compute the current month's driver. In this project it understated
-   MAPE at 1.53 percent and overstated the improvement over naive at 78 percent.
+   MAPE at 3.48 percent and overstated the improvement over naive at 44 percent.
 2. **Window including the current month.** Still leaks the target period's own
    outturn into its own forecast.
 3. **Strictly prior window (chosen).** The driver for month t uses only months
@@ -24,7 +24,7 @@ before the month being forecast. The live forward forecast may use all actuals,
 because there is no future period to leak.
 
 ## Consequences
-Positive: the backtest reports an honest 1.87 percent MAPE and a 73 percent
+Positive: the backtest reports an honest 3.61 percent MAPE and a 42 percent
 improvement over naive, and the `assert_method_beats_naive` test guards the claim.
 Negative: the honest numbers are slightly worse than the leaky ones were, which is
 the entire point; a backtest that flatters the model is worse than useless.
