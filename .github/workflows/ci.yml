@@ -1,0 +1,20 @@
+name: ci
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dbt-duckdb
+        run: pip install dbt-duckdb==1.9.*
+      - name: Build models and run tests
+        env:
+          DBT_PROFILES_DIR: .
+        run: dbt build
