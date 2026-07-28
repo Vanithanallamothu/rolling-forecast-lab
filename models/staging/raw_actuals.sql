@@ -38,7 +38,11 @@ select
     month_date,
     cast(
         base_level
-        * power(1.008, month_index)                          -- compounding trend
+        * case
+            when month_index <= 36
+                then power(1.008, month_index)                       -- 2022-2024: steady ~10% YoY growth
+            else power(1.008, 36) * power(1.004, month_index - 36)  -- 2025: growth decelerates to about +5% YoY (soft landing)
+          end
         * seasonal_index                                     -- fixed seasonality
         * (1 + (((month_index * 37) % 7) - 3) / 200.0)       -- deterministic wiggle, about +/-1.5%
     as decimal(18,2)) as revenue
