@@ -14,7 +14,7 @@
 - **Backtests lie when they peek at the future.** The training window for every driver is strictly prior to the month being forecast, and the repo shows exactly how a common leakage bug flattered the result before it was fixed.
 - **One number hides the risk.** The forward forecast ships as base, upside, and downside scenarios, with the band set by recent growth volatility rather than a guess.
 
-## Executive summary
+## Summary
 
 Finance teams are asked how confident they are in a forecast, and too often the honest answer is that no one has measured it. This project builds a transparent, driver-based rolling forecast and, just as importantly, backtests it against a seasonal-naive baseline so the accuracy is a number rather than a feeling. The method is deliberately simple enough for a finance partner to challenge: each month is forecast as the same month last year grown by the recent year-over-year growth rate.
 
