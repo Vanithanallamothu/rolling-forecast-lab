@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: mart_forecast_accuracy
+    description: Backtest MAPE, bias, and improvement over the naive baseline.
+    columns:
+      - name: segment
+        tests:
+          - not_null
+          - unique
+      - name: method_mape_pct
+        tests:
+          - not_null
+  - name: mart_forecast
+    description: Forward revenue forecast with base, upside, and downside scenarios.
+    columns:
+      - name: segment
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Enterprise', 'Mid-Market', 'SMB']
+      - name: forecast_base
+        tests:
+          - not_null

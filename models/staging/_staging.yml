@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: stg_actuals
+    description: Monthly actual revenue per segment with 12-month lag and YoY growth.
+    columns:
+      - name: segment
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Enterprise', 'Mid-Market', 'SMB']
+      - name: month_index
+        tests:
+          - not_null
+      - name: revenue
+        tests:
+          - not_null
