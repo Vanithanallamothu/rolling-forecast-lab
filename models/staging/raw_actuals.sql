@@ -7,11 +7,14 @@
 {{ config(materialized='table') }}
 
 with segments as (
+    -- each segment has its own monthly trend, 2025 deceleration factor, and
+    -- month-to-month volatility, so the segments genuinely behave differently
+    -- rather than being scaled copies of one series
     select * from (values
-        ('Enterprise', 500000),
-        ('Mid-Market', 250000),
-        ('SMB',        120000)
-    ) as t(segment, base_level)
+        ('Enterprise', 500000, 1.010, 0.990, 150),  -- strong steady growth, mild slowdown, low noise (~2%)
+        ('Mid-Market', 250000, 1.007, 0.980, 90),    -- moderate growth, moderate slowdown, medium noise (~3%)
+        ('SMB',        120000, 1.005, 0.970, 60)      -- softer growth, sharper slowdown, higher noise (~5%)
+    ) as t(segment, base_level, monthly_trend, regime_factor, noise_divisor)
 ),
 months as (
     select i as month_index,
@@ -19,7 +22,8 @@ months as (
     from generate_series(1, 48) as g(i)
 ),
 grid as (
-    select s.segment, s.base_level, m.month_index, m.month_date,
+    select s.segment, s.base_level, s.monthly_trend, s.regime_factor, s.noise_divisor,
+           m.month_index, m.month_date,
            extract(month from m.month_date) as cal_month
     from segments s cross join months m
 ),
@@ -40,10 +44,10 @@ select
         base_level
         * case
             when month_index <= 36
-                then power(1.008, month_index)                       -- 2022-2024: steady ~10% YoY growth
-            else power(1.008, 36) * power(1.004, month_index - 36)  -- 2025: growth decelerates to about +5% YoY (soft landing)
+                then power(monthly_trend, month_index)                          -- 2022-2024: each segment's own steady growth
+            else power(monthly_trend, 36) * power(monthly_trend, (month_index - 36) * 0.5) * regime_factor  -- 2025: growth halves and a segment-specific step-down
           end
-        * seasonal_index                                     -- fixed seasonality
-        * (1 + (((month_index * 37) % 7) - 3) / 200.0)       -- deterministic wiggle, about +/-1.5%
+        * seasonal_index                                                        -- fixed seasonality
+        * (1 + (((month_index * 37) % 7) - 3) / noise_divisor)                  -- deterministic wiggle, segment-specific amplitude
     as decimal(18,2)) as revenue
 from seasonal
