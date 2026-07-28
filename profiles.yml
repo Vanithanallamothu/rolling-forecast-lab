@@ -1,0 +1,7 @@
+rolling_forecast_lab:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "rolling_forecast_lab.duckdb"
+      threads: 4

@@ -1,0 +1,24 @@
+name: 'rolling_forecast_lab'
+version: '1.0.0'
+config-version: 2
+profile: 'rolling_forecast_lab'
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+vars:
+  # Number of most-recent months held out for the rolling-origin backtest.
+  backtest_horizon: 12
+  # Months to project forward in the live forecast.
+  forecast_horizon: 12
+models:
+  rolling_forecast_lab:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

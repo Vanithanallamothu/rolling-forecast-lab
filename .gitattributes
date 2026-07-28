@@ -1,0 +1,6 @@
+*.sql   linguist-detectable=true
+*.sql   linguist-language=SQL
+*.yml   linguist-detectable=true
+*.yml   linguist-language=YAML
+*.md    linguist-documentation=true
+target/**   linguist-generated=true
