@@ -15,10 +15,11 @@ with s as (
 scored as (
     select
         segment, month_index, month_date, revenue, revenue_ly,
-        -- smoothed average YoY growth from a centered 7-month window
+        -- trailing 12-month average YoY growth over months strictly before this
+        -- one, so the backtest never uses data it could not have had at the time
         avg(yoy_growth) over (
             partition by segment order by month_index
-            rows between 3 preceding and 3 following
+            rows between 12 preceding and 1 preceding
         ) as g_train
     from s
 )
