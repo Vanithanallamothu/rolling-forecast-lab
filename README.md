@@ -26,13 +26,13 @@ The forward forecast projects the next 12 months per segment with a base case an
 
 ```mermaid
 flowchart TD
-    RAW[raw_actuals: 48 months x 3 segments, trend, seasonality, 2025 regime change] --> STG[stg_actuals: 12-month lag and YoY growth]
-    STG --> BT[int_backtest: rolling-origin, driver vs naive, strictly-prior window]
-    STG --> DRV[int_forecast_drivers: base growth and volatility from last 12 months]
-    BT --> MA[mart_forecast_accuracy: MAPE, bias, improvement]
-    DRV --> MF[mart_forecast: base, upside, downside]
+    RAW["raw_actuals<br/>48 months x 3 segments"] --> STG["stg_actuals<br/>12-month lag, YoY growth"]
+    STG --> BT["int_backtest<br/>rolling-origin, strictly-prior window"]
+    STG --> DRV["int_forecast_drivers<br/>base growth and volatility"]
+    BT --> MA["mart_forecast_accuracy<br/>MAPE, bias, improvement"]
+    DRV --> MF["mart_forecast<br/>base, upside, downside"]
     STG --> MF
-    MA -. method must beat naive .-> T[assert_method_beats_naive]
+    MA -. "method must beat naive" .-> T["assert_method_beats_naive"]
 ```
 
 The integrity boundary is the backtest window: every driver in `int_backtest` is computed over months strictly before the one being forecast, so the accuracy number reflects what the model could actually have known.
@@ -68,13 +68,10 @@ duckdb rolling_forecast_lab.duckdb -c "select * from mart_forecast order by segm
 
 Backtest accuracy over the most recent 12 months, driver method versus seasonal-naive:
 
-```mermaid
-xychart-beta
-    title "Backtest MAPE, lower is better"
-    x-axis [Naive baseline, Driver method]
-    y-axis "MAPE percent" 0 --> 8
-    bar [6.24, 3.61]
-```
+| Method | Backtest MAPE (lower is better) | Improvement over naive |
+|---|---|---|
+| Naive baseline (last year repeated) | 6.24% | — |
+| Driver method (last year × trailing growth) | **3.61%** | **42%** |
 
 The driver method cuts overall forecast error from 6.24 to 3.61 percent, a 42 percent improvement, because it captures the growth the naive baseline ignores. Broken out by segment the gain is uneven: 68 percent for Enterprise, 37 percent for Mid-Market, and 13 percent for the volatile SMB segment. The forward forecast for the next 12 months, in millions of dollars:
 
